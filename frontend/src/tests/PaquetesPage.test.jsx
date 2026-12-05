@@ -1,14 +1,13 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { destinoService, paqueteService, reservaService } from '../api/entidadService';
 import PaquetesPage from '../pages/PaquetesPage';
 import { renderConRouter } from './utils/renderConRouter';
 
-vi.mock('../api/entidadService', () => ({
-  paqueteService: { listar: vi.fn(), obtenerPorId: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), eliminar: vi.fn() },
-  destinoService: { listar: vi.fn() },
-  reservaService: { listar: vi.fn() },
+jest.mock('../api/entidadService', () => ({
+  paqueteService: { listar: jest.fn(), obtenerPorId: jest.fn(), crear: jest.fn(), actualizar: jest.fn(), eliminar: jest.fn() },
+  destinoService: { listar: jest.fn() },
+  reservaService: { listar: jest.fn() },
 }));
 
 const DESTINOS = [
@@ -29,7 +28,7 @@ const llenar = async (user) => {
 
 describe('CU-03 PaquetesPage', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
+    jest.resetAllMocks();
     paqueteService.listar.mockResolvedValue([]);
     destinoService.listar.mockResolvedValue(DESTINOS);
     reservaService.listar.mockResolvedValue([]);

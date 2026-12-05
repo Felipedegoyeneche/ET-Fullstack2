@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import { calcularDvRut, esRutValido, esValido, validarCliente, validarLogin, validarReserva } from '../utils/validaciones';
 
 describe('validarLogin (validación JS del formulario de login)', () => {

@@ -1,13 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authService } from '../api/authService';
 import { CLAVE_SESION } from '../api/axiosConfig';
 import { AuthProvider } from '../context/AuthContext';
 import LoginPage from '../pages/LoginPage';
 
-vi.mock('../api/authService', () => ({ authService: { login: vi.fn() } }));
+jest.mock('../api/authService', () => ({ authService: { login: jest.fn() } }));
 
 const renderLogin = () =>
   render(
@@ -23,7 +22,7 @@ const renderLogin = () =>
 
 describe('LoginPage', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
+    jest.resetAllMocks();
     localStorage.clear();
   });
 
