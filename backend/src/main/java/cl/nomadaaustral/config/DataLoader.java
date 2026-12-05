@@ -53,11 +53,11 @@ public class DataLoader implements CommandLineRunner {
 
             Cliente c1 = clienteRepo.save(Cliente.builder()
                     .nombreCompleto("Matías Rojas").email("matias.rojas@email.cl")
-                    .telefono("+56911223344").documentoIdentidad("19.234.567-8").build());
+                    .telefono("+56911223344").documentoIdentidad("19.234.567-7").build());
 
             Cliente c2 = clienteRepo.save(Cliente.builder()
                     .nombreCompleto("Valentina Soto").email("vale.soto@email.cl")
-                    .telefono("+56955667788").documentoIdentidad("20.111.222-3").build());
+                    .telefono("+56955667788").documentoIdentidad("20.111.222-2").build());
 
             Reserva r1 = reservaRepo.save(Reserva.builder()
                     .fechaViaje("2026-12-20").cantidadPasajeros(2)

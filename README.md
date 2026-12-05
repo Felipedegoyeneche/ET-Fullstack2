@@ -74,12 +74,12 @@ La API está protegida con **Spring Security + JWT**. Al iniciar el backend por 
 
 | Caso de uso | Ruta | Qué permite |
 |---|---|---|
-| CU-01 Destinos | `/destinos` | Listar, crear y eliminar destinos |
-| CU-02 Pasajeros | `/clientes` | Listar, registrar y eliminar pasajeros |
-| CU-03 Paquetes | `/paquetes` | Listar y crear paquetes eligiendo destino (`<Form.Select>`) |
+| CU-01 Destinos | `/destinos`, `/destinos/:id/editar` | CRUD completo de destinos |
+| CU-02 Pasajeros | `/clientes`, `/clientes/:id/editar` | CRUD completo de pasajeros (RUT con dígito verificador) |
+| CU-03 Paquetes | `/paquetes`, `/paquetes/:id/editar` | CRUD completo de paquetes eligiendo destino (`<Form.Select>`) |
 | CU-04 Reservas | `/reservas` | Reservar (descuenta cupos), cancelar (los devuelve) y alerta si no hay cupo |
 
-Ejemplo rápido: en **Reservas**, elige *Matías Rojas* + *Circuito W* con 2 pasajeros → los cupos bajan de 10 a 8. Con 99 pasajeros aparece la alerta `Cupos insuficientes`.
+Ejemplo rápido: en **Reservas**, elige *Matías Rojas* + *Circuito W* con 2 pasajeros → los cupos bajan de 10 a 8. Con 99 pasajeros la validación del formulario avisa que no alcanzan los cupos, sin llamar a la API.
 
 ## Problemas comunes
 
