@@ -43,7 +43,7 @@ Desde `frontend/`:
 | `npm run build` | Compila el backend (.jar) y el frontend (dist/) y luego inicia la app |
 | `npm run preview` | Inicia el backend y sirve la versión compilada (dist/) en http://localhost:5173 |
 | `npm run compilar` | Solo compila backend + frontend, sin iniciar nada |
-| `npm test` | Ejecuta las 4 suites de pruebas (Vitest) |
+| `npm test` | Ejecuta la suite de pruebas unitarias del frontend |
 
 O desde `backend/`, con los mismos modos:
 
@@ -56,6 +56,19 @@ cd backend
 - Si el backend (8081) o el frontend (5173) **ya están corriendo, no se vuelven a iniciar**.
 - **Ctrl+C** detiene solo lo que se inició en esa terminal.
 - Swagger del backend: http://localhost:8081/swagger-ui/index.html
+
+## Autenticación y roles
+
+La API está protegida con **Spring Security + JWT**. Al iniciar el backend por primera vez se crean estos usuarios de prueba (contraseñas cifradas con BCrypt en SQLite):
+
+| Usuario | Contraseña | Rol | Acceso |
+|---|---|---|---|
+| `admin` | `Admin123!` | ADMIN | Todo el CRUD de destinos, pasajeros, paquetes y reservas |
+| `cliente` | `Cliente123!` | CLIENTE | Consultar y crear/cancelar reservas |
+
+- `POST /api/v1/auth/login` devuelve `{ token, username, rol }`. React guarda la sesión en `localStorage` y Axios envía `Authorization: Bearer <token>` en cada petición.
+- Sin token la API responde **401**; con un rol sin permiso responde **403**.
+- En React, las rutas privadas usan `<RutaProtegida>`: sin sesión redirige a `/login` y con un rol no autorizado a `/no-autorizado`.
 
 ## Módulos de la aplicación
 
