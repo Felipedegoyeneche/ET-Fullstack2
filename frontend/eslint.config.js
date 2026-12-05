@@ -18,4 +18,9 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    // Pruebas unitarias: habilita los globales de Jest (describe, it, expect, jest)
+    files: ['src/tests/**/*.{js,jsx}'],
+    languageOptions: { globals: { ...globals.browser, ...globals.jest } },
+  },
 ])
