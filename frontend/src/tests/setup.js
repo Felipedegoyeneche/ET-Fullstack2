@@ -22,3 +22,6 @@ if (typeof globalThis.localStorage?.clear !== 'function') {
   };
   Object.defineProperty(globalThis, 'localStorage', { value: almacenamiento, configurable: true });
 }
+
+// jsdom no implementa window.confirm: en las pruebas se confirma siempre.
+window.confirm = () => true;

@@ -10,6 +10,8 @@ vi.mock('../api/entidadService', () => ({
   paqueteService: { listar: vi.fn() },
 }));
 
+// Fecha siempre futura para que la validación "no anterior a hoy" no caduque
+const FECHA = `${new Date().getFullYear() + 1}-01-15`;
 const CLIENTES = [{ id: 1, nombreCompleto: 'Matías Rojas' }];
 const paquete = (cupos) => ({ id: 1, titulo: 'Circuito W', precioPorPersona: 520000, cuposDisponibles: cupos });
 
@@ -17,7 +19,7 @@ const llenarFormulario = async (user, pasajeros) => {
   await screen.findByRole('option', { name: 'Matías Rojas' });
   await user.selectOptions(screen.getByLabelText('Pasajero'), '1');
   await user.selectOptions(screen.getByLabelText('Paquete turístico'), '1');
-  await user.type(screen.getByLabelText('Fecha de viaje'), '2027-01-15');
+  await user.type(screen.getByLabelText('Fecha de viaje'), FECHA);
   await user.clear(screen.getByLabelText('Cantidad de pasajeros'));
   await user.type(screen.getByLabelText('Cantidad de pasajeros'), String(pasajeros));
   await user.click(screen.getByRole('button', { name: 'Reservar' }));
@@ -43,7 +45,7 @@ describe('CU-04 ReservasPage', () => {
     await llenarFormulario(user, 2);
 
     expect(reservaService.crear).toHaveBeenCalledWith({
-      fechaViaje: '2027-01-15',
+      fechaViaje: FECHA,
       cantidadPasajeros: 2,
       cliente: { id: 1 },
       paqueteTuristico: { id: 1 },
@@ -52,16 +54,26 @@ describe('CU-04 ReservasPage', () => {
     await waitFor(() => expect(screen.getByTestId('cupos-1')).toHaveTextContent('8'));
   });
 
-  it('muestra la alerta 400 cuando no hay cupos suficientes', async () => {
+  it('valida en el cliente que la cantidad no supere los cupos del paquete', async () => {
     const user = userEvent.setup();
-    reservaService.crear.mockRejectedValueOnce(new Error('Cupos insuficientes. Disponibles: 10'));
-
     render(<ReservasPage />);
     await llenarFormulario(user, 99);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cupos insuficientes. Disponibles: 10');
-    // El formulario se conserva para corregir la cantidad
-    expect(screen.getByLabelText('Cantidad de pasajeros')).toHaveValue(99);
+    expect(screen.getByText('Solo quedan 10 cupos en este paquete.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Cantidad de pasajeros')).toHaveClass('is-invalid');
+    expect(reservaService.crear).not.toHaveBeenCalled();
+  });
+
+  it('muestra la alerta 400 del backend y conserva el formulario', async () => {
+    const user = userEvent.setup();
+    // Otro usuario tomó los cupos entre la carga y el envío: el backend rechaza
+    reservaService.crear.mockRejectedValueOnce(new Error('Cupos insuficientes. Disponibles: 1'));
+
+    render(<ReservasPage />);
+    await llenarFormulario(user, 2);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cupos insuficientes. Disponibles: 1');
+    expect(screen.getByLabelText('Cantidad de pasajeros')).toHaveValue(2);
   });
 
   it('cancela una reserva con PATCH y recarga los datos', async () => {
