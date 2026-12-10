@@ -12,7 +12,7 @@ Formativa N°3 — Fullstack Arcade Edition. Aplicación React (frontend) conect
 
 ```
 nomada/
-├── frontend/   React + Vite + React-Bootstrap + Axios + Vitest
+├── frontend/   React + Vite + React-Bootstrap + Axios + Jest
 └── backend/    Spring Boot + SQLite (repo spring-nomada-austral, sin modificar)
 ```
 
@@ -43,7 +43,8 @@ Desde `frontend/`:
 | `npm run build` | Compila el backend (.jar) y el frontend (dist/) y luego inicia la app |
 | `npm run preview` | Inicia el backend y sirve la versión compilada (dist/) en http://localhost:5173 |
 | `npm run compilar` | Solo compila backend + frontend, sin iniciar nada |
-| `npm test` | Ejecuta la suite de pruebas unitarias del frontend |
+| `npm test` | Ejecuta las pruebas unitarias del frontend con **Jest** (41 tests, detalle por test) |
+| `npm run test:coverage` | Igual que `npm test`, con reporte de cobertura |
 
 O desde `backend/`, con los mismos modos:
 

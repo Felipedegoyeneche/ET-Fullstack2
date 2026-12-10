@@ -21,7 +21,8 @@ En esta carpeta:
    npm run build     # compila backend (.jar) y frontend (dist/) y luego inicia la app
    npm run compilar  # solo compila backend + frontend, sin iniciar nada
    npm run preview   # backend + build de producción en http://localhost:5173
-   npm test          # 4 suites Vitest
+   npm test          # 41 pruebas unitarias con Jest (detalle por test)
+   npm run test:coverage  # pruebas + reporte de cobertura
    ```
 
 Desde la carpeta del backend también funciona: `../backend/iniciar.sh [dev|build|preview|compilar]` hace lo mismo. Con cualquiera de los dos, si el backend (8081) o el frontend (5173) ya están corriendo, no se vuelven a iniciar, y Ctrl+C detiene solo lo que se inició en esa terminal.
@@ -32,54 +33,53 @@ Los scripts están en `scripts/dev.mjs`. Requisitos: Node, Maven (comando `mvn` 
 
 ## Casos de uso
 
-| CU | Módulo | Ruta | Vista | Endpoints |
-|---|---|---|---|---|
-| CU-01 | Gestión de Destinos | `/destinos` | `DestinosPage.jsx` | GET/POST/DELETE `/api/v1/destinos` |
-| CU-02 | Registro de Pasajeros | `/clientes` | `ClientesPage.jsx` | GET/POST/DELETE `/api/v1/clientes` |
-| CU-03 | Paquetes Turísticos | `/paquetes` | `PaquetesPage.jsx` | GET/POST `/api/v1/paquetes` (`destino: { id }`) |
-| CU-04 | Reservas y Cupos | `/reservas` | `ReservasPage.jsx` | GET/POST `/api/v1/reservas`, PATCH `/reservas/{id}/cancelar` |
+| CU | Módulo | Rutas | Vista | Endpoints | Rol |
+|---|---|---|---|---|---|
+| — | Login | `/login` | `LoginPage.jsx` | POST `/api/v1/auth/login` | Público |
+| CU-01 | Gestión de Destinos | `/destinos`, `/destinos/:id/editar` | `DestinosPage.jsx` | GET/POST/PUT/DELETE `/api/v1/destinos` | ADMIN |
+| CU-02 | Registro de Pasajeros | `/clientes`, `/clientes/:id/editar` | `ClientesPage.jsx` | GET/POST/PUT/DELETE `/api/v1/clientes` | ADMIN |
+| CU-03 | Paquetes Turísticos | `/paquetes`, `/paquetes/:id/editar` | `PaquetesPage.jsx` | GET/POST/PUT/DELETE `/api/v1/paquetes` (`destino: { id }`) | ADMIN |
+| CU-04 | Reservas y Cupos | `/reservas` | `ReservasPage.jsx` | GET/POST `/api/v1/reservas`, PATCH `/reservas/{id}/cancelar` | ADMIN y CLIENTE |
 
 ## Estructura
 
 ```
 src/
 ├── api/
-│   ├── axiosConfig.js      # Instancia Axios centralizada (baseURL + interceptor de errores 400)
+│   ├── axiosConfig.js      # Instancia Axios: baseURL, token Bearer (request) y errores 400/401 (response)
+│   ├── authService.js      # POST /auth/login
 │   └── entidadService.js   # crearServicioCrud(recurso) + servicios de cada entidad
 ├── components/
 │   ├── AlertaError.jsx     # <Alert variant="danger" role="alert"> para errores del backend
-│   └── NavbarApp.jsx       # Menú con NavLink (navegación SPA sin recarga)
-├── pages/                  # Una vista por caso de uso + InicioPage
-├── tests/                  # 1 archivo .test.jsx por caso de uso (Vitest + Testing Library)
-├── utils/formulario.js     # aNumero, aReferencia ({ id }), formatoCLP
-├── App.jsx                 # BrowserRouter + Routes
+│   ├── CampoFormulario.jsx # <label> + input + isInvalid + Form.Control.Feedback
+│   ├── NavbarApp.jsx       # Menú con NavLink filtrado por rol y cierre de sesión
+│   └── RutaProtegida.jsx   # Redirige a /login sin sesión y a /no-autorizado sin rol
+├── context/AuthContext.jsx # Estado global de sesión (useState + localStorage)
+├── pages/                  # Una vista por caso de uso + Inicio, Login y 403
+├── tests/                  # Pruebas Jest + Testing Library (setup.js y utils/)
+├── utils/
+│   ├── formulario.js       # aNumero, aReferencia ({ id }), formatoCLP
+│   └── validaciones.js     # Reglas de validación JS de cada formulario
+├── App.jsx                 # AuthProvider + BrowserRouter + Routes
 └── main.jsx
 ```
 
 ## Decisiones técnicas
 
-- **Axios centralizado:** todas las llamadas pasan por `apiClient` (`src/api/axiosConfig.js`). Su interceptor transforma la respuesta 400 del `GlobalExceptionHandler` en un `Error` legible: `mensaje` (regla de negocio) o `detalles` (validación `@Valid`).
-- **Relaciones @ManyToOne:** los formularios envían el objeto anidado (`{ id: Number(...) }`), nunca un id suelto. Si el `<Form.Select>` está vacío se envía `null` para que el backend responda su mensaje de validación (y no buscar el id 0).
-- **Regla transaccional (CU-04):** después de crear o cancelar se recargan la lista de transacciones **y** la entidad afectada (cupos / estado), así el cambio se ve al instante. Si el backend rechaza la operación, el formulario se conserva para corregirlo.
-- **Protección de datos:** el backend usa SQLite sin llaves foráneas activas. Si se elimina un registro padre que todavía tiene hijos, quedan registros huérfanos y el listado de los hijos empieza a responder 400 de forma permanente. Por eso la interfaz **bloquea eliminar destinos con paquetes y pasajeros con reservas** y muestra una alerta.
+- **Axios centralizado:** todas las llamadas pasan por `apiClient` (`src/api/axiosConfig.js`). El interceptor de petición agrega `Authorization: Bearer <token>`; el de respuesta transforma los errores del backend en un `Error` legible (`mensaje` o `detalles` de `@Valid`) y, ante un 401, cierra la sesión.
+- **Validación en dos capas:** cada formulario se valida en JavaScript (`utils/validaciones.js`) antes de llamar a la API; el backend vuelve a validar con `@Valid`.
+- **Relaciones @ManyToOne:** los formularios envían el objeto anidado (`{ id: Number(...) }`), nunca un id suelto.
+- **Regla transaccional (CU-04):** después de crear o cancelar se recargan reservas **y** paquetes, así los cupos se ven al instante.
+- **Protección de datos:** SQLite no tiene llaves foráneas activas, por lo que la interfaz **bloquea eliminar destinos con paquetes, paquetes con reservas y pasajeros con reservas**.
 
-## Tests (Vitest + Testing Library)
+## Tests (Jest + Testing Library)
 
-`npm test` ejecuta 4 suites, una por caso de uso, en `src/tests/`. Cada suite usa `vi.mock('../api/entidadService')`: reemplaza los servicios por funciones simuladas (`vi.fn()`), así que no hay HTTP real y los tests son rápidos y deterministas. Se verifica:
+`npm test` ejecuta **41 pruebas** en 7 archivos de `src/tests/`. Configuración: `jest.config.js` (entorno `jsdom`) y `babel.config.cjs` (JSX y módulos ES).
 
-- render de los datos simulados,
-- el payload exacto enviado (incluido el objeto anidado `{ id }`),
-- la alerta `role="alert"` cuando el servicio rechaza la operación (simula el 400),
-- la recarga después de crear, eliminar, cambiar de estado o cancelar.
+- `jest.mock('../api/entidadService')` reemplaza los servicios por funciones simuladas (`jest.fn()`): no hay HTTP real y los tests son rápidos y deterministas.
+- `mockResolvedValueOnce` simula una respuesta exitosa; `mockRejectedValueOnce`, un error 400 del backend.
+- Las páginas se renderizan dentro de `MemoryRouter` (`tests/utils/renderConRouter.jsx`) para probar las rutas `/:id/editar`.
 
-Los tests prueban el frontend. La regla de negocio real se demuestra en vivo contra el backend (hitos 3 y 4).
+Qué se verifica: render de datos, payload exacto de POST/PUT, bloqueo del envío cuando la validación JS falla, alertas de error, redirección de rutas protegidas por rol, login y reglas de validación (RUT, email, teléfono, fecha, cupos).
 
-## Guion de demostración para el video
-
-| Hito | Qué mostrar |
-|---|---|
-| 1 — Arquitectura SPA | Carpetas `api/`, `components/`, `pages/`, `tests/`. `App.jsx` (Routes) y `NavbarApp.jsx` (NavLink). En cualquier página: `useState` (lista, cargando, error, formulario) y `useEffect(() => cargarDatos(), [])`. Navegar por el menú: la página no se recarga. |
-| 2 — Axios | `axiosConfig.js` (baseURL e interceptor) y `entidadService.js` (`crearServicioCrud`). En CU-03, el `payload` con el objeto anidado. Mostrar el request en DevTools → Network. |
-| 3 — Regla de negocio | En **Reservas**, elegir *Matías Rojas* + *Circuito W Torres del Paine* (10 cupos), 2 pasajeros → **Reservar**. El panel *Cupos por Paquete* baja de 10 a 8 y aparece el total. Luego **Cancelar** esa reserva: los cupos vuelven a 10. |
-| 4 — Error HTTP 400 | En **Reservas**, el mismo paquete con **99 pasajeros** → alerta roja `Cupos insuficientes. Disponibles: 10`. Otro caso: en **Paquetes**, guardar sin elegir destino → `destino: Debe asociar un destino válido`. |
-| 5 — Vitest | `npm test` → 4 archivos en verde. Abrir un test y explicar `vi.mock`, `mockResolvedValueOnce` y `mockRejectedValueOnce`. |
+> Nota: Jest 30 oculta el detalle de los tests que pasan cuando detecta que lo ejecuta un agente de IA (variables `AI_AGENT` o `CLAUDECODE`). En una terminal normal se ve cada test con ✓.

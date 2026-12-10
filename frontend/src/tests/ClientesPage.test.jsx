@@ -1,13 +1,12 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clienteService, reservaService } from '../api/entidadService';
 import ClientesPage from '../pages/ClientesPage';
 import { renderConRouter } from './utils/renderConRouter';
 
-vi.mock('../api/entidadService', () => ({
-  clienteService: { listar: vi.fn(), obtenerPorId: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), eliminar: vi.fn() },
-  reservaService: { listar: vi.fn() },
+jest.mock('../api/entidadService', () => ({
+  clienteService: { listar: jest.fn(), obtenerPorId: jest.fn(), crear: jest.fn(), actualizar: jest.fn(), eliminar: jest.fn() },
+  reservaService: { listar: jest.fn() },
 }));
 
 const MATIAS = { id: 1, nombreCompleto: 'Matías Rojas', email: 'matias@email.cl', telefono: '+56911223344', documentoIdentidad: '19.234.567-7' };
@@ -22,7 +21,7 @@ const llenar = async (user, datos) => {
 
 describe('CU-02 ClientesPage', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
+    jest.resetAllMocks();
     clienteService.listar.mockResolvedValue([]);
     reservaService.listar.mockResolvedValue([]);
   });
@@ -67,8 +66,10 @@ describe('CU-02 ClientesPage', () => {
     expect(clienteService.crear).not.toHaveBeenCalled();
   });
 
-  it('asocia labels y autocomplete a los campos del pasajero', () => {
+  it('asocia labels y autocomplete a los campos del pasajero', async () => {
     renderClientes();
+    // Se espera a que termine la carga inicial (GET) antes de revisar el formulario
+    await screen.findByText('No hay pasajeros registrados.');
     expect(screen.getByLabelText('Nombre completo')).toHaveAttribute('autocomplete', 'name');
     expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email');
     expect(screen.getByLabelText('Teléfono')).toHaveAttribute('autocomplete', 'tel');

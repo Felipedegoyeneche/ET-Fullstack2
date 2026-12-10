@@ -1,13 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clienteService, paqueteService, reservaService } from '../api/entidadService';
 import ReservasPage from '../pages/ReservasPage';
 
-vi.mock('../api/entidadService', () => ({
-  reservaService: { listar: vi.fn(), crear: vi.fn(), cancelar: vi.fn() },
-  clienteService: { listar: vi.fn() },
-  paqueteService: { listar: vi.fn() },
+jest.mock('../api/entidadService', () => ({
+  reservaService: { listar: jest.fn(), crear: jest.fn(), cancelar: jest.fn() },
+  clienteService: { listar: jest.fn() },
+  paqueteService: { listar: jest.fn() },
 }));
 
 // Fecha siempre futura para que la validación "no anterior a hoy" no caduque
@@ -27,7 +26,7 @@ const llenarFormulario = async (user, pasajeros) => {
 
 describe('CU-04 ReservasPage', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
+    jest.resetAllMocks();
     reservaService.listar.mockResolvedValue([]);
     clienteService.listar.mockResolvedValue(CLIENTES);
     paqueteService.listar.mockResolvedValue([paquete(10)]);

@@ -1,13 +1,12 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { destinoService, paqueteService } from '../api/entidadService';
 import DestinosPage from '../pages/DestinosPage';
 import { renderConRouter } from './utils/renderConRouter';
 
-vi.mock('../api/entidadService', () => ({
-  destinoService: { listar: vi.fn(), obtenerPorId: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), eliminar: vi.fn() },
-  paqueteService: { listar: vi.fn() },
+jest.mock('../api/entidadService', () => ({
+  destinoService: { listar: jest.fn(), obtenerPorId: jest.fn(), crear: jest.fn(), actualizar: jest.fn(), eliminar: jest.fn() },
+  paqueteService: { listar: jest.fn() },
 }));
 
 const NATALES = { id: 1, ciudad: 'Puerto Natales', pais: 'Chile', descripcion: 'Puerta de la Patagonia', imagenUrl: null };
@@ -21,7 +20,7 @@ const llenar = async (user, { ciudad, pais, descripcion }) => {
 
 describe('CU-01 DestinosPage', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
+    jest.resetAllMocks();
     destinoService.listar.mockResolvedValue([]);
     paqueteService.listar.mockResolvedValue([]);
   });

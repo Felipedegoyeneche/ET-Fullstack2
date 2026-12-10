@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom';
+import { TextDecoder, TextEncoder } from 'node:util';
+
+// React Router 7 usa TextEncoder, que el jsdom de Jest no incluye: se toma el de Node.
+Object.assign(globalThis, { TextEncoder, TextDecoder });
 
 // Node 22+ expone un localStorage global propio que, sin --localstorage-file,
 // queda inutilizable y tapa al de jsdom. Se reemplaza por uno en memoria.

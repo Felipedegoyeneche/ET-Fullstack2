@@ -1,13 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLAVE_SESION } from '../api/axiosConfig';
 import { RutasApp } from '../App';
 import { AuthProvider } from '../context/AuthContext';
 
 // Las páginas privadas cargan datos al montarse: se simulan los servicios
-vi.mock('../api/entidadService', () => {
-  const crud = () => ({ listar: vi.fn().mockResolvedValue([]) });
+jest.mock('../api/entidadService', () => {
+  const crud = () => ({ listar: jest.fn().mockResolvedValue([]) });
   return {
     destinoService: crud(),
     clienteService: crud(),
@@ -46,13 +45,14 @@ describe('Rutas protegidas (react-router + rol)', () => {
   it('un CLIENTE puede entrar a /reservas', async () => {
     iniciarSesionComo('CLIENTE');
     renderEn('/reservas');
-    expect(await screen.findByRole('heading', { level: 2 })).toBeInTheDocument();
+    expect(await screen.findByText('No hay reservas registradas.')).toBeInTheDocument();
     expect(screen.queryByText('Acceso denegado (403)')).not.toBeInTheDocument();
   });
 
   it('un ADMIN ve todos los módulos en el menú y su rol', async () => {
     iniciarSesionComo('ADMIN');
     renderEn('/destinos');
+    expect(await screen.findByText('No hay destinos registrados.')).toBeInTheDocument();
     const menu = screen.getByRole('navigation', { name: 'Menú principal' });
     for (const texto of ['Destinos', 'Pasajeros', 'Paquetes', 'Reservas']) {
       expect(menu).toHaveTextContent(texto);
