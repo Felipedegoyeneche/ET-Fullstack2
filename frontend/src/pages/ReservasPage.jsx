@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Badge, Button, Card, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
 import { clienteService, paqueteService, reservaService } from '../api/entidadService';
 import AlertaError from '../components/AlertaError';
+import CampoFormulario from '../components/CampoFormulario';
 import { aNumero, aReferencia, formatoCLP } from '../utils/formulario';
+import { esValido, hoyISO, validarReserva } from '../utils/validaciones';
 
 const FORMULARIO_INICIAL = { clienteId: '', paqueteId: '', fechaViaje: '', cantidadPasajeros: '1' };
 
@@ -18,6 +20,7 @@ export default function ReservasPage() {
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
   const [formulario, setFormulario] = useState(FORMULARIO_INICIAL);
+  const [errores, setErrores] = useState({});
 
   // Recarga reservas y paquetes: así los cupos actualizados se ven al instante
   const cargarDatos = async () => {
@@ -43,11 +46,20 @@ export default function ReservasPage() {
   }, []);
 
   const handleChange = (e) => {
-    setFormulario({ ...formulario, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormulario((previo) => ({ ...previo, [name]: value }));
+    if (errores[name]) setErrores((previo) => ({ ...previo, [name]: undefined }));
   };
+
+  // Paquete seleccionado: se usa para validar en el cliente que alcancen los cupos
+  const paqueteElegido = paquetes.find((p) => String(p.id) === formulario.paqueteId);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const nuevosErrores = validarReserva(formulario, paqueteElegido);
+    setErrores(nuevosErrores);
+    if (!esValido(nuevosErrores)) return;
+
     const payload = {
       fechaViaje: formulario.fechaViaje,
       cantidadPasajeros: aNumero(formulario.cantidadPasajeros),
@@ -100,37 +112,31 @@ export default function ReservasPage() {
           <Card className="shadow-sm mb-4">
             <Card.Header as="h5">Nueva Reserva</Card.Header>
             <Card.Body>
-              <Form onSubmit={handleSubmit}>
-                <Form.Group className="mb-2" controlId="clienteId">
-                  <Form.Label>Pasajero</Form.Label>
-                  <Form.Select name="clienteId" value={formulario.clienteId} onChange={handleChange}>
-                    <option value="">-- Seleccione un pasajero --</option>
-                    {clientes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.nombreCompleto}
-                      </option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-                <Form.Group className="mb-2" controlId="paqueteId">
-                  <Form.Label>Paquete turístico</Form.Label>
-                  <Form.Select name="paqueteId" value={formulario.paqueteId} onChange={handleChange}>
-                    <option value="">-- Seleccione un paquete --</option>
-                    {paquetes.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.titulo} ({p.cuposDisponibles} cupos)
-                      </option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-                <Form.Group className="mb-2" controlId="fechaViaje">
-                  <Form.Label>Fecha de viaje</Form.Label>
-                  <Form.Control type="date" name="fechaViaje" value={formulario.fechaViaje} onChange={handleChange} />
-                </Form.Group>
-                <Form.Group className="mb-3" controlId="cantidadPasajeros">
-                  <Form.Label>Cantidad de pasajeros</Form.Label>
-                  <Form.Control type="number" min="1" name="cantidadPasajeros" value={formulario.cantidadPasajeros} onChange={handleChange} />
-                </Form.Group>
+              <Form noValidate onSubmit={handleSubmit} aria-label="Formulario de reserva">
+                <CampoFormulario id="clienteId" label="Pasajero" select value={formulario.clienteId}
+                  onChange={handleChange} error={errores.clienteId}>
+                  <option value="">-- Seleccione un pasajero --</option>
+                  {clientes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombreCompleto}
+                    </option>
+                  ))}
+                </CampoFormulario>
+                <CampoFormulario id="paqueteId" label="Paquete turístico" select value={formulario.paqueteId}
+                  onChange={handleChange} error={errores.paqueteId}>
+                  <option value="">-- Seleccione un paquete --</option>
+                  {paquetes.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.titulo} ({p.cuposDisponibles} cupos)
+                    </option>
+                  ))}
+                </CampoFormulario>
+                <CampoFormulario id="fechaViaje" label="Fecha de viaje" type="date" min={hoyISO()}
+                  value={formulario.fechaViaje} onChange={handleChange} error={errores.fechaViaje} autoComplete="off" />
+                <CampoFormulario id="cantidadPasajeros" label="Cantidad de pasajeros" type="number" min="1"
+                  max={paqueteElegido?.cuposDisponibles} value={formulario.cantidadPasajeros} onChange={handleChange}
+                  error={errores.cantidadPasajeros} inputMode="numeric" className="mb-3"
+                  ayuda={paqueteElegido ? `Cupos disponibles: ${paqueteElegido.cuposDisponibles}` : undefined} />
                 <Button type="submit" variant="success" className="w-100" disabled={guardando}>
                   {guardando ? 'Procesando...' : 'Reservar'}
                 </Button>

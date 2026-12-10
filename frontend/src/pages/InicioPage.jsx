@@ -2,9 +2,9 @@ import { Button, Card, Col, Row } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 
 const modulos = [
-  { ruta: '/destinos', titulo: 'CU-01 Destinos', texto: 'Listar, crear y eliminar destinos.' },
-  { ruta: '/clientes', titulo: 'CU-02 Pasajeros', texto: 'Registrar y eliminar pasajeros.' },
-  { ruta: '/paquetes', titulo: 'CU-03 Paquetes', texto: 'Paquetes turísticos asociados a un destino.' },
+  { ruta: '/destinos', titulo: 'CU-01 Destinos', texto: 'Crear, consultar, editar y eliminar destinos.' },
+  { ruta: '/clientes', titulo: 'CU-02 Pasajeros', texto: 'Registrar, editar y eliminar pasajeros (RUT validado).' },
+  { ruta: '/paquetes', titulo: 'CU-03 Paquetes', texto: 'CRUD de paquetes turísticos asociados a un destino.' },
   { ruta: '/reservas', titulo: 'CU-04 Reservas', texto: 'Reservar (descuenta cupos) y cancelar.' },
 ];
 

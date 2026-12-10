@@ -28,8 +28,11 @@ export function RutasApp() {
 
           {/* Privadas: requieren sesión y rol */}
           <Route path="/destinos" element={<RutaProtegida roles={SOLO_ADMIN}><DestinosPage /></RutaProtegida>} />
+          <Route path="/destinos/:id/editar" element={<RutaProtegida roles={SOLO_ADMIN}><DestinosPage /></RutaProtegida>} />
           <Route path="/clientes" element={<RutaProtegida roles={SOLO_ADMIN}><ClientesPage /></RutaProtegida>} />
+          <Route path="/clientes/:id/editar" element={<RutaProtegida roles={SOLO_ADMIN}><ClientesPage /></RutaProtegida>} />
           <Route path="/paquetes" element={<RutaProtegida roles={SOLO_ADMIN}><PaquetesPage /></RutaProtegida>} />
+          <Route path="/paquetes/:id/editar" element={<RutaProtegida roles={SOLO_ADMIN}><PaquetesPage /></RutaProtegida>} />
           <Route path="/reservas" element={<RutaProtegida roles={TODOS}><ReservasPage /></RutaProtegida>} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
