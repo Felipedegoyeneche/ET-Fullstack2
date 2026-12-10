@@ -4,6 +4,7 @@ import cl.nomadaaustral.model.*;
 import cl.nomadaaustral.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,9 +19,19 @@ public class DataLoader implements CommandLineRunner {
     private final ClienteRepository clienteRepo;
     private final ReservaRepository reservaRepo;
     private final ServicioAdicionalRepository servicioRepo;
+    private final UsuarioRepository usuarioRepo;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public void run(String... args) {
+        // Usuarios de prueba (contraseñas cifradas con BCrypt). Ver README para las credenciales.
+        if (usuarioRepo.count() == 0) {
+            usuarioRepo.save(Usuario.builder().username("admin")
+                    .password(passwordEncoder.encode("Admin123!")).rol(Rol.ADMIN).build());
+            usuarioRepo.save(Usuario.builder().username("cliente")
+                    .password(passwordEncoder.encode("Cliente123!")).rol(Rol.CLIENTE).build());
+        }
+
         if (destinoRepo.count() == 0) {
             Destino d1 = destinoRepo.save(Destino.builder()
                     .ciudad("Puerto Natales").pais("Chile")
